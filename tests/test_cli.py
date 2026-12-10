@@ -8,6 +8,7 @@ from test_data import corpus_fixture
 from test_domains import domain_fixture
 from typer.testing import CliRunner
 
+from turkish_token_tax import __version__
 from turkish_token_tax.cli import app, run_benchmark
 from turkish_token_tax.data import digest
 from turkish_token_tax.report import write_reports
@@ -222,3 +223,11 @@ def test_readme_commands_report_an_unwritable_readme(tmp_path, monkeypatch, comm
     )
     assert_write_error(result, readme)
     assert "old" in readme.read_text(encoding="utf-8")
+
+
+def test_version_flag_matches_version_command():
+    runner = CliRunner()
+    flag = runner.invoke(app, ["--version"])
+    assert flag.exit_code == 0
+    assert flag.output == runner.invoke(app, ["version"]).output
+    assert flag.output.strip() == __version__
