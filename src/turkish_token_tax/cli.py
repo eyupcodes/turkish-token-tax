@@ -22,6 +22,27 @@ from .report import chart_svg, leaderboard, write_reports
 app = typer.Typer(no_args_is_help=True)
 
 
+def show_version(value: bool) -> None:
+    if value:
+        typer.echo(__version__)
+        raise typer.Exit()
+
+
+@app.callback()
+def main(
+    version: Annotated[
+        bool,
+        typer.Option(
+            "--version",
+            callback=show_version,
+            is_eager=True,
+            help="Show the package version and exit.",
+        ),
+    ] = False,
+) -> None:
+    """Measure the Turkish tokenizer tax on FLORES-200."""
+
+
 class RunConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
     corpus_lock: Path
