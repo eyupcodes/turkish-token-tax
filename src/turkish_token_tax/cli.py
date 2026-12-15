@@ -103,6 +103,16 @@ def report_errors(report: Path) -> Iterator[None]:
         raise typer.Exit(1) from error
 
 
+def read_readme(path: Path) -> str:
+    """Read a README as UTF-8, turning a read or decode failure into a one-line error."""
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        reason = error.strerror if isinstance(error, OSError) and error.strerror else error
+        typer.echo(f"error: cannot read {path}: {reason}", err=True)
+        raise typer.Exit(1) from error
+
+
 @contextmanager
 def write_errors(path: Path) -> Iterator[None]:
     """Turn a failed write (missing or unwritable location) into a one-line error."""
@@ -152,7 +162,7 @@ def refresh_leaderboard(
     """Replace only the generated leaderboard block in a README."""
     begin = "<!-- leaderboard:start -->"
     end = "<!-- leaderboard:end -->"
-    text = readme.read_text(encoding="utf-8")
+    text = read_readme(readme)
     if text.count(begin) != 1 or text.count(end) != 1 or text.index(begin) > text.index(end):
         raise typer.BadParameter("README must contain one ordered pair of leaderboard markers")
     table = render_report(report, leaderboard)
@@ -245,7 +255,7 @@ def refresh_domain_table(
 ):
     """Write (or check) the per-domain table between README domains markers."""
     table = render_report(report, domain_table)
-    current, updated = replace_block(readme.read_text(encoding="utf-8"), "domains", table)
+    current, updated = replace_block(read_readme(readme), "domains", table)
     if check:
         if current.replace("\r\n", "\n").strip() != table.strip():
             typer.echo(f"{readme} domain table is out of date; run ttt domain-table", err=True)
