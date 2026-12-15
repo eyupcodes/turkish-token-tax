@@ -225,6 +225,22 @@ def test_readme_commands_report_an_unwritable_readme(tmp_path, monkeypatch, comm
     assert "old" in readme.read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize(
+    ("command", "report"),
+    [("leaderboard", "flores200-devtest.json"), ("domain-table", "domains.json")],
+)
+def test_readme_commands_report_a_non_utf8_readme(tmp_path, command, report):
+    readme = tmp_path / "README.md"
+    readme.write_bytes(b"<!-- leaderboard:start -->\xff\xfe<!-- leaderboard:end -->\n")
+    result = CliRunner().invoke(
+        app, [command, "--report", str(BENCHMARKS / report), "--readme", str(readme)]
+    )
+    assert result.exit_code == 1
+    assert f"error: cannot read {readme}" in result.output
+    assert "Traceback" not in result.output
+    assert readme.read_bytes().startswith(b"<!-- leaderboard:start -->\xff")
+
+
 def test_version_flag_matches_version_command():
     runner = CliRunner()
     flag = runner.invoke(app, ["--version"])
