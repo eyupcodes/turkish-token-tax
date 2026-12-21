@@ -93,6 +93,18 @@ def test_load_domain_rejects_an_archive_that_is_not_a_zip(tmp_path) -> None:
         load_domain(DomainCorpus.model_validate(broken), cache, offline=True)
 
 
+def test_load_domain_rejects_a_zip_member_with_a_bad_checksum(tmp_path) -> None:
+    spec, cache = domain_fixture(tmp_path)
+    data = bytearray((cache / spec["archive"]["sha256"]).read_bytes())
+    data[data.index(TR.encode()[:8])] ^= 1  # flip a stored byte; the CRC no longer matches
+    raw = bytes(data)
+    (cache / digest(raw)).write_bytes(raw)
+    broken = {**spec, "archive": {**spec["archive"], "sha256": digest(raw)}}
+
+    with pytest.raises(ValueError, match="not a readable zip"):
+        load_domain(DomainCorpus.model_validate(broken), cache, offline=True)
+
+
 def test_domain_lock_validation(tmp_path) -> None:
     spec, _ = domain_fixture(tmp_path)
     lock = tmp_path / "domains.json"
