@@ -6,6 +6,7 @@ import os
 import tarfile
 import tempfile
 import urllib.request
+import zlib
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -86,7 +87,7 @@ def load_corpus(lock: Path, cache: Path, offline: bool = False) -> tuple[Corpus,
                 if len(lines) != spec.pairs or any(not line.strip() for line in lines):
                     raise ValueError(f"Empty or misaligned corpus: {member}")
                 contents.append(lines)
-    except tarfile.TarError as error:
+    except (tarfile.TarError, EOFError, zlib.error) as error:
         raise ValueError(f"Corpus archive is not a readable tar.gz: {error}") from error
     pairs = [
         {"id": str(i + 1), "tr": tr, "en": en}

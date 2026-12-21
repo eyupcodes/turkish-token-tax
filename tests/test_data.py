@@ -97,6 +97,18 @@ def test_archive_that_is_not_a_tarball(tmp_path):
         load_corpus(lock, cache)
 
 
+def test_truncated_gzip_archive(tmp_path):
+    lock, cache = corpus_fixture(tmp_path)
+    spec = json.loads(lock.read_text())
+    good = (cache / spec["archive"]["sha256"]).read_bytes()
+    raw = good[:30]  # header and a little data, no end-of-stream marker
+    (cache / digest(raw)).write_bytes(raw)
+    spec["archive"]["sha256"] = digest(raw)
+    lock.write_text(json.dumps(spec))
+    with pytest.raises(ValueError, match="not a readable tar.gz"):
+        load_corpus(lock, cache, offline=True)
+
+
 def test_cache_integrity_and_offline(tmp_path):
     artifact = Artifact(url="https://example.org/a", sha256="0" * 64)
     with pytest.raises(FileNotFoundError, match="Missing offline"):

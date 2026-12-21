@@ -19,6 +19,7 @@ import hashlib
 import io
 import json
 import zipfile
+import zlib
 from pathlib import Path
 from typing import Literal
 
@@ -55,6 +56,8 @@ def _read_member(bundle: zipfile.ZipFile, member: str, expected: str) -> list[st
         data = bundle.read(member)
     except KeyError:
         raise ValueError(f"Not a corpus file: {member}") from None
+    except (zipfile.BadZipFile, zlib.error) as error:
+        raise ValueError(f"Corpus archive is not a readable zip: {error}") from error
     if digest(data) != expected:
         raise ValueError(f"Corpus member integrity check failed: {member}")
     return data.decode("utf-8").splitlines()
