@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `ttt run` and `ttt domains` report a truncated corpus tar.gz or a zip member with a bad checksum as a one-line `failed:` error (exit 1) instead of a traceback (#38).
 - `ttt leaderboard` and `ttt domain-table` report a README that cannot be read or is not valid UTF-8 as a one-line `error: cannot read <path>: <reason>` (exit 1) instead of a traceback (#36).
 - `ttt --version` prints the package version, like `ttt version`, matching the other CLIs (#34).
 - Dependabot proposes monthly, grouped updates for GitHub Actions and pinned Python dependencies; `tiktoken` and `tokenizers` are excluded because the published token counts depend on their exact versions (#31).
