@@ -8,8 +8,37 @@ import tempfile
 import urllib.request
 import zlib
 from pathlib import Path
+from typing import TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
+
+_T = TypeVar("_T")
+
+
+def describe_validation_error(error: ValidationError, shown: int = 3) -> str:
+    """One line for a schema error: the first few fields and what is wrong with them."""
+    problems = []
+    for item in error.errors()[:shown]:
+        where = "".join(f"[{p}]" if isinstance(p, int) else f".{p}" for p in item["loc"])
+        problems.append(f"{where.lstrip('.') or 'value'}: {item['msg']}")
+    hidden = error.error_count() - shown
+    return "; ".join(problems) + (f" (+{hidden} more)" if hidden > 0 else "")
+
+
+def read_lock(path: Path, adapter: TypeAdapter[_T]) -> _T:
+    """Parse a JSON lock file; every failure is a one-line ``ValueError`` naming the file."""
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except UnicodeDecodeError as error:
+        raise ValueError(f"{path}: not valid UTF-8 ({error.reason})") from error
+    except json.JSONDecodeError as error:
+        raise ValueError(
+            f"{path}: invalid JSON ({error.msg} at line {error.lineno} column {error.colno})"
+        ) from error
+    try:
+        return adapter.validate_python(raw)
+    except ValidationError as error:
+        raise ValueError(f"{path}: {describe_validation_error(error)}") from error
 
 
 class Artifact(BaseModel):
