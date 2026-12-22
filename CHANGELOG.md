@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A tokenizer, corpus or domain lock that is not valid JSON or UTF-8 or fails validation, and a `ttt run` config that fails validation, report one line that names the file (`configs/tokenizers.lock.json: [0].revision: Field required`) instead of an anonymous JSON error or pydantic's multi-line report (#40).
 - `ttt run` and `ttt domains` report a truncated corpus tar.gz or a zip member with a bad checksum as a one-line `failed:` error (exit 1) instead of a traceback (#38).
 - `ttt leaderboard` and `ttt domain-table` report a README that cannot be read or is not valid UTF-8 as a one-line `error: cannot read <path>: <reason>` (exit 1) instead of a traceback (#36).
 - `ttt --version` prints the package version, like `ttt version`, matching the other CLIs (#34).
