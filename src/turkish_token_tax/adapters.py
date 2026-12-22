@@ -2,15 +2,14 @@
 
 import base64
 import importlib.metadata
-import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
-from .data import Artifact, fetch
+from .data import Artifact, fetch, read_lock
 
 
 class TokenizerSpec(BaseModel):
@@ -77,9 +76,7 @@ class TiktokenAdapter:
 
 
 def load_specs(path: Path) -> list[TokenizerSpec]:
-    specs = [
-        TokenizerSpec.model_validate(item) for item in json.loads(path.read_text(encoding="utf-8"))
-    ]
+    specs = read_lock(path, TypeAdapter(list[TokenizerSpec]))
     if not specs or len({s.name for s in specs}) != len(specs):
         raise ValueError("Tokenizer lock must contain unique, nonempty names")
     return specs

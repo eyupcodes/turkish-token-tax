@@ -108,3 +108,25 @@ def test_create_adapter_rejects_tiktoken_spec_without_pattern(tmp_path):
     )
     with pytest.raises(ValueError, match="no pinned regex"):
         create_adapter(spec, tmp_path, offline=True)
+
+
+def test_tokenizer_lock_errors_name_the_file(tmp_path):
+    path = tmp_path / "lock.json"
+    entry = spec_for(tmp_path).model_dump()
+
+    path.write_text("{bad", encoding="utf-8")
+    with pytest.raises(ValueError, match=r"lock\.json: invalid JSON \(.* at line 1 column 2\)"):
+        load_specs(path)
+
+    path.write_bytes(b"\xff\xfe")
+    with pytest.raises(ValueError, match=r"lock\.json: not valid UTF-8"):
+        load_specs(path)
+
+    path.write_text(json.dumps([entry, {"name": "x"}]), encoding="utf-8")
+    with pytest.raises(ValueError) as error:
+        load_specs(path)
+    message = str(error.value)
+    assert "lock.json: [1].kind: Field required" in message
+    assert "(+" in message
+    assert "\n" not in message
+    assert "errors.pydantic.dev" not in message

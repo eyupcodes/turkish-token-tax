@@ -9,11 +9,11 @@ from typing import Annotated
 
 import typer
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from . import __version__
 from .adapters import create_adapter, load_specs
-from .data import digest, load_corpus
+from .data import describe_validation_error, digest, load_corpus
 from .domains import domain_table, load_domain, load_domain_specs
 from .drafts import render_drafts, write_drafts
 from .metrics import compare
@@ -54,7 +54,10 @@ class RunConfig(BaseModel):
 
 def run_benchmark(config: Path, offline: bool = False) -> tuple[dict, Path]:
     config = config.resolve()
-    settings = RunConfig.model_validate(yaml.safe_load(config.read_text(encoding="utf-8")))
+    try:
+        settings = RunConfig.model_validate(yaml.safe_load(config.read_text(encoding="utf-8")))
+    except ValidationError as error:
+        raise ValueError(f"{config}: {describe_validation_error(error)}") from error
     base = config.parent
     corpus_lock = base / settings.corpus_lock
     tokenizer_lock = base / settings.tokenizer_lock

@@ -188,3 +188,18 @@ def test_cli_domains_reports_failures_and_bad_markers(tmp_path) -> None:
     readme.write_text("no markers\n", encoding="utf-8")
     bad = runner.invoke(app, ["domain-table", "--report", str(report), "--readme", str(readme)])
     assert bad.exit_code == 2
+
+
+def test_domain_lock_errors_name_the_file(tmp_path) -> None:
+    spec, _ = domain_fixture(tmp_path)
+    lock = tmp_path / "domains.json"
+
+    lock.write_text("not json", encoding="utf-8")
+    with pytest.raises(ValueError, match=r"domains\.json: invalid JSON"):
+        load_domain_specs(lock)
+
+    lock.write_text(json.dumps([{**spec, "domain": "sports"}]), encoding="utf-8")
+    with pytest.raises(ValueError) as error:
+        load_domain_specs(lock)
+    assert f"{lock}: [0].domain:" in str(error.value)
+    assert "\n" not in str(error.value)
