@@ -94,7 +94,7 @@ def _write_atomic(path: Path, data: bytes) -> None:
 
 
 def load_corpus(lock: Path, cache: Path, offline: bool = False) -> tuple[Corpus, list[dict]]:
-    spec = Corpus.model_validate(json.loads(lock.read_text(encoding="utf-8")))
+    spec = read_lock(lock, TypeAdapter(Corpus))
     archive = fetch(spec.archive, cache, offline)
     try:
         with tarfile.open(archive, mode="r:gz") as bundle:

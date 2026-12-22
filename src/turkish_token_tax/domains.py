@@ -17,15 +17,14 @@ we found no Turkish-English legal parallel text with a clear open license.
 
 import hashlib
 import io
-import json
 import zipfile
 import zlib
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
-from .data import Artifact, digest, fetch
+from .data import Artifact, digest, fetch, read_lock
 
 
 class DomainCorpus(BaseModel):
@@ -45,7 +44,7 @@ class DomainCorpus(BaseModel):
 
 
 def load_domain_specs(path: Path) -> list[DomainCorpus]:
-    specs = [DomainCorpus.model_validate(i) for i in json.loads(path.read_text(encoding="utf-8"))]
+    specs = read_lock(path, TypeAdapter(list[DomainCorpus]))
     if not specs or len({s.name for s in specs}) != len(specs):
         raise ValueError("Domain lock must contain unique, nonempty names")
     return specs
