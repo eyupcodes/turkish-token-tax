@@ -149,3 +149,19 @@ def test_interrupted_write_leaves_no_cache_entry(tmp_path, monkeypatch):
 def test_schema_rejects_unpinned_source():
     with pytest.raises(ValidationError):
         Artifact(url="http://example.org", sha256="main")
+
+
+def test_corpus_lock_errors_name_the_file(tmp_path):
+    lock = tmp_path / "corpus.json"
+
+    lock.write_text("[1,", encoding="utf-8")
+    with pytest.raises(ValueError, match=r"corpus\.json: invalid JSON"):
+        load_corpus(lock, tmp_path, offline=True)
+
+    lock.write_text(json.dumps({"name": "x"}), encoding="utf-8")
+    with pytest.raises(ValueError) as error:
+        load_corpus(lock, tmp_path, offline=True)
+    message = str(error.value)
+    assert message.startswith(f"{lock}: ")
+    assert "license: Field required" in message
+    assert "\n" not in message

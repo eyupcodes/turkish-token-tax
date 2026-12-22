@@ -247,3 +247,29 @@ def test_version_flag_matches_version_command():
     assert flag.exit_code == 0
     assert flag.output == runner.invoke(app, ["version"]).output
     assert flag.output.strip() == __version__
+
+
+def test_run_reports_an_invalid_config_as_one_line_naming_the_file(tmp_path):
+    config = tmp_path / "config.yaml"
+    config.write_text("foo: 1\n")
+
+    result = CliRunner().invoke(app, ["run", "--config", str(config), "--offline"])
+
+    assert result.exit_code == 1
+    assert "Benchmark failed" in result.output
+    assert "config.yaml: corpus_lock: Field required" in result.output.replace("\n", "")
+    assert "errors.pydantic.dev" not in result.output
+    assert "Traceback" not in result.output
+    assert not (tmp_path / "results").exists()
+
+
+def test_run_reports_a_broken_lock_file_naming_it(tmp_path):
+    lock = tmp_path / "corpus.json"
+    lock.write_text("{bad")
+    config = tmp_path / "config.yaml"
+    config.write_text("corpus_lock: corpus.json\ntokenizer_lock: tokenizers.json\n")
+
+    result = CliRunner().invoke(app, ["run", "--config", str(config), "--offline"])
+
+    assert result.exit_code == 1
+    assert "corpus.json: invalid JSON" in result.output.replace("\n", "")
