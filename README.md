@@ -25,6 +25,8 @@ ttt run --config configs/default.yaml --offline
 ttt leaderboard --report results/benchmark.json --readme README.md
 ```
 
+`python -m turkish_token_tax` runs the same CLI when the `ttt` script is not on your `PATH`.
+
 First run downloads the 25.6 MB original corpus archive and tokenizer artifacts
 into `.cache/`; no API key, model weights or paid inference are used. Later runs
 reverify the cache. Results are `results/benchmark.json`, `benchmark.md` and
